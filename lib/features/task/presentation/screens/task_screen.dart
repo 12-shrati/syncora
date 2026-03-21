@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/constants/string_constants.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/providers/connectivity_provider.dart';
 import '../providers/task_providers.dart';
 import '../states/task_state.dart';
 import '../widgets/task_card.dart';
+import '../../../sync/presentation/providers/sync_providers.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -14,6 +16,8 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final taskState = ref.watch(taskControllerProvider);
     final connectivityState = ref.watch(connectivityProviderStream);
+    final totalItemsToSync = ref.watch(totalQueueItemsProvider);
+    final hasItemsToSync = ref.watch(hasItemsToSyncProvider);
 
     // Initialize tasks on first build
     ref.listen(taskInitializerProvider, (previous, next) {
@@ -25,6 +29,32 @@ class DashboardScreen extends ConsumerWidget {
         title: const Text(StringConstants.tasksTitle),
         elevation: 0,
         centerTitle: true,
+        actions: [
+          // Sync Queue Button with Badge
+          if (hasItemsToSync)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSizes.paddingMedium),
+              child: Center(
+                child: GestureDetector(
+                  onTap: () => context.push('/sync'),
+                  child: Badge(
+                    label: Text(totalItemsToSync.toString()),
+                    child: const Icon(Icons.cloud_sync),
+                  ),
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(right: AppSizes.paddingMedium),
+              child: Center(
+                child: IconButton(
+                  onPressed: () => context.push('/sync'),
+                  icon: const Icon(Icons.cloud_off),
+                ),
+              ),
+            ),
+        ],
       ),
       body: Stack(
         children: [
@@ -74,7 +104,7 @@ class DashboardScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _showCreateTaskDialog(context, ref),
+        onPressed: () => context.push('/task/create'),
         tooltip: StringConstants.createNewTask,
         child: const Icon(Icons.add),
       ),
@@ -122,6 +152,7 @@ class DashboardScreen extends ConsumerWidget {
             final task = tasks[index];
             return TaskCard(
               task: task,
+              onEdit: () => context.push('/task/edit', extra: task),
               onDelete: () => _showDeleteConfirmation(context, ref, task.id),
               onStatusChanged: (newStatus) {
                 ref
@@ -156,42 +187,6 @@ class DashboardScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showCreateTaskDialog(BuildContext context, WidgetRef ref) {
-    final controller = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(StringConstants.createNewTask),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            hintText: StringConstants.addTaskHint,
-            border: const OutlineInputBorder(),
-          ),
-          maxLines: null,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (controller.text.isNotEmpty) {
-                ref
-                    .read(taskControllerProvider.notifier)
-                    .createTask(controller.text);
-                Navigator.pop(context);
-              }
-            },
-            child: const Text('Create'),
-          ),
-        ],
       ),
     );
   }

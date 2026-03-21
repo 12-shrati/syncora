@@ -7,6 +7,8 @@ class TaskModel extends Task {
     super.description,
     super.status = TaskStatus.pending,
     super.syncStatus = SyncStatus.unsynced,
+    super.priority = TaskPriority.medium,
+    super.dueDate,
     required super.createdAt,
     super.updatedAt,
     super.completedAt,
@@ -20,6 +22,8 @@ class TaskModel extends Task {
       description: task.description,
       status: task.status,
       syncStatus: task.syncStatus,
+      priority: task.priority,
+      dueDate: task.dueDate,
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,
       completedAt: task.completedAt,
@@ -34,6 +38,10 @@ class TaskModel extends Task {
       description: json['description'] as String?,
       status: TaskStatus.values[json['status'] as int? ?? 0],
       syncStatus: SyncStatus.values[json['syncStatus'] as int? ?? 3],
+      priority: TaskPriority.values[json['priority'] as int? ?? 1],
+      dueDate: json['dueDate'] != null
+          ? DateTime.parse(json['dueDate'] as String)
+          : null,
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: json['updatedAt'] != null
           ? DateTime.parse(json['updatedAt'] as String)
@@ -52,6 +60,8 @@ class TaskModel extends Task {
       'description': description,
       'status': status.index,
       'syncStatus': syncStatus.index,
+      'priority': priority.index,
+      'dueDate': dueDate?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
       'completedAt': completedAt?.toIso8601String(),

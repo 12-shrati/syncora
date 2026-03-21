@@ -3,12 +3,16 @@ import 'package:uuid/uuid.dart';
 import '../../domain/entities/task.dart';
 import '../../domain/usecases/task_usecases.dart';
 import '../states/task_state.dart';
+import '../.././../../features/sync/domain/entities/sync_queue_item.dart';
 
 class TaskController extends StateNotifier<TaskState> {
   final GetTasksUseCase _getTasksUseCase;
   final CreateTaskUseCase _createTaskUseCase;
   final UpdateTaskUseCase _updateTaskUseCase;
   final DeleteTaskUseCase _deleteTaskUseCase;
+
+  // Optional callback to notify sync queue
+  Function(String taskId, SyncItemType type)? _onTaskModified;
 
   TaskController({
     required GetTasksUseCase getTasksUseCase,
@@ -20,6 +24,11 @@ class TaskController extends StateNotifier<TaskState> {
        _updateTaskUseCase = updateTaskUseCase,
        _deleteTaskUseCase = deleteTaskUseCase,
        super(const TaskLoading());
+
+  /// Set callback for sync notifications
+  void setSyncCallback(Function(String taskId, SyncItemType type) callback) {
+    _onTaskModified = callback;
+  }
 
   /// Fetch all tasks
   Future<void> fetchTasks() async {
@@ -47,6 +56,9 @@ class TaskController extends StateNotifier<TaskState> {
 
       await _createTaskUseCase(task);
 
+      // Notify sync queue
+      _onTaskModified?.call(task.id, SyncItemType.create);
+
       // Refresh tasks
       await fetchTasks();
     } catch (e) {
@@ -67,6 +79,10 @@ class TaskController extends StateNotifier<TaskState> {
         );
 
         await _updateTaskUseCase(updatedTask);
+
+        // Notify sync queue
+        _onTaskModified?.call(taskId, SyncItemType.update);
+
         await fetchTasks();
       }
     } catch (e) {
@@ -100,6 +116,10 @@ class TaskController extends StateNotifier<TaskState> {
   Future<void> deleteTask(String taskId) async {
     try {
       await _deleteTaskUseCase(taskId);
+
+      // Notify sync queue
+      _onTaskModified?.call(taskId, SyncItemType.delete);
+
       await fetchTasks();
     } catch (e) {
       state = TaskError('Failed to delete task: $e');

@@ -36,6 +36,7 @@ class AppSizes {
 
   // Spacing
   static const double spaceXSmall = 4.0;
+  static const double spaceExtraSmall = 2.0;
   static const double spaceSmall = 8.0;
   static const double spaceMedium = 12.0;
   static const double spaceLarge = 16.0;
