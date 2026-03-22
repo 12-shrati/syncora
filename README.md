@@ -105,6 +105,8 @@ lib/
 - ✏️ Update task status (Pending → In Progress → Completed)
 - 🗑️ Delete tasks with confirmation
 - 📊 Track task status visually with color-coded badges
+- 🎯 Set task priority (Low, Medium, High)
+- 📅 Add due dates to tasks
 
 #### Synchronization
 - 🔄 Sync status tracking (Synced, Syncing, Failed, Unsynced)
@@ -133,9 +135,7 @@ lib/
 - Cloud synchronization with backend
 - Firebase integration
 - Task categories & tags
-- Due dates & reminders
 - Task search & filtering
-- Priority levels
 - Recurring tasks
 - Collaboration & sharing
 - Push notifications

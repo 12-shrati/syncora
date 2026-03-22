@@ -47,6 +47,7 @@ flutter run
 │                     │
 │  ┌────────────────┐ │
 │  │ Buy groceries  │ │
+│  │ High ↑         │ │
 │  │ Pending ⏳     │ │
 │  │ Unsynced ☁️    │ │    ← Task card
 │  │ [Complete]    │ │
@@ -54,6 +55,7 @@ flutter run
 │                     │
 │  ┌────────────────┐ │
 │  │ Another task   │ │
+│  │ Medium →       │ │
 │  │ In Progress ⚙️  │ │
 │  │ Synced ✓       │ │
 │  │ [Complete]    │ │

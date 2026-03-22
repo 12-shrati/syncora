@@ -28,6 +28,8 @@ final String title;                   // Task title (required)
 final String? description;            // Optional task description
 final TaskStatus status;              // Current task status
 final SyncStatus syncStatus;          // Sync state with server
+final TaskPriority priority;          // Task priority level
+final DateTime? dueDate;              // Optional due date
 final DateTime createdAt;             // Creation timestamp
 final DateTime? updatedAt;            // Last update timestamp
 final DateTime? completedAt;          // Completion timestamp
@@ -48,6 +50,12 @@ enum SyncStatus {
   failed,       // Sync failed
   unsynced,     // Not synchronized yet
 }
+
+enum TaskPriority {
+  low,          // Low priority task
+  medium,       // Medium priority task
+  high,         // High priority task
+}
 ```
 
 #### Methods
@@ -62,6 +70,8 @@ Task copyWith({
   String? description,
   TaskStatus? status,
   SyncStatus? syncStatus,
+  TaskPriority? priority,
+  DateTime? dueDate,
   DateTime? createdAt,
   DateTime? updatedAt,
   DateTime? completedAt,

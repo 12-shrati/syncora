@@ -1,5 +1,5 @@
 name: syncora
-description: "A new Flutter project."
+description: "A modern Flutter task management app with offline-first capabilities, clean architecture, and real-time synchronization."
 publish_to: 'none'
 version: 0.1.0+1
 

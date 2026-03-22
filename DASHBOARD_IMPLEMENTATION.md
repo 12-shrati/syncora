@@ -12,7 +12,8 @@ A comprehensive Flutter Dashboard screen with task management using Riverpod sta
 - [Task](lib/features/task/domain/entities/task.dart) - Core task model with:
   - `TaskStatus` enum: pending, inProgress, completed
   - `SyncStatus` enum: synced, syncing, failed, unsynced
-  - Properties: id, title, description, status, syncStatus, timestamps
+  - `TaskPriority` enum: low, medium, high
+  - Properties: id, title, description, status, syncStatus, priority, dueDate, timestamps
 
 **Repositories:**
 - [TaskRepository](lib/features/task/domain/repositories/task_repository.dart) - Abstract interface for task operations
