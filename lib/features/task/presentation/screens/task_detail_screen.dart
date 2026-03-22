@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../domain/entities/task.dart';
 import '../providers/task_providers.dart';
 import '../providers/selected_task_provider.dart';
+import '../states/task_state.dart';
 import '/core/constants/string_constants.dart';
 import '/core/constants/app_sizes.dart';
 
@@ -15,10 +16,30 @@ class TaskDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Set the selected task
+    // Watch the selected task for updates
+    final currentTask = ref.watch(selectedTaskProvider);
+
+    // Also watch the task controller to update selected task when list changes
+    final taskState = ref.watch(taskControllerProvider);
+
+    // Set the selected task if not already set or if it's different
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(selectedTaskProvider.notifier).state = task;
+      if (currentTask == null || currentTask.id != task.id) {
+        ref.read(selectedTaskProvider.notifier).state = task;
+      } else if (taskState is TaskData) {
+        // Update selected task if it exists in the updated task list
+        final updatedTask = taskState.tasks.firstWhere(
+          (t) => t.id == currentTask.id,
+          orElse: () => currentTask,
+        );
+        if (updatedTask != currentTask) {
+          ref.read(selectedTaskProvider.notifier).state = updatedTask;
+        }
+      }
     });
+
+    // Use the current task from provider, fallback to the passed task
+    final displayTask = currentTask ?? task;
 
     return Scaffold(
       appBar: AppBar(
@@ -27,7 +48,7 @@ class TaskDetailScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.edit),
-            onPressed: () => context.push('/task/edit', extra: task),
+            onPressed: () => context.push('/task/edit', extra: displayTask),
           ),
         ],
       ),
@@ -38,33 +59,34 @@ class TaskDetailScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Title
-              _buildTitleSection(task),
+              _buildTitleSection(displayTask),
               const SizedBox(height: AppSizes.spaceXXLarge),
 
               // Status Row
-              _buildStatusRow(context, task),
+              _buildStatusRow(context, displayTask),
               const SizedBox(height: AppSizes.spaceXXLarge),
 
               // Priority Section
-              _buildPrioritySection(task),
+              _buildPrioritySection(displayTask),
               const SizedBox(height: AppSizes.spaceXXLarge),
 
               // Due Date Section
-              _buildDueDateSection(task),
+              _buildDueDateSection(displayTask),
               const SizedBox(height: AppSizes.spaceXXLarge),
 
               // Description Section
-              if (task.description != null && task.description!.isNotEmpty) ...[
-                _buildDescriptionSection(task),
+              if (displayTask.description != null &&
+                  displayTask.description!.isNotEmpty) ...[
+                _buildDescriptionSection(displayTask),
                 const SizedBox(height: AppSizes.spaceXXLarge),
               ],
 
               // Metadata Section
-              _buildMetadataSection(task),
+              _buildMetadataSection(displayTask),
               const SizedBox(height: AppSizes.spaceXXLarge),
 
               // Action Buttons
-              _buildActionButtons(context, ref, task),
+              _buildActionButtons(context, ref, displayTask),
             ],
           ),
         ),
@@ -72,12 +94,12 @@ class TaskDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTitleSection(Task task) {
+  Widget _buildTitleSection(Task displayTask) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          task.title,
+          displayTask.title,
           style: const TextStyle(
             fontSize: AppSizes.fontLarge,
             fontWeight: FontWeight.bold,
@@ -87,7 +109,7 @@ class TaskDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatusRow(BuildContext context, Task task) {
+  Widget _buildStatusRow(BuildContext context, Task displayTask) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -100,16 +122,16 @@ class TaskDetailScreen extends ConsumerWidget {
         const SizedBox(height: AppSizes.spaceMedium),
         Row(
           children: [
-            _buildStatusChip(task.status),
+            _buildStatusChip(displayTask.status),
             const SizedBox(width: AppSizes.spaceMedium),
-            _buildSyncStatusChip(task.syncStatus),
+            _buildSyncStatusChip(displayTask.syncStatus),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildPrioritySection(Task task) {
+  Widget _buildPrioritySection(Task displayTask) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -121,13 +143,13 @@ class TaskDetailScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSizes.spaceMedium),
-        _buildPriorityChip(task.priority),
+        _buildPriorityChip(displayTask.priority),
       ],
     );
   }
 
-  Widget _buildDueDateSection(Task task) {
-    if (task.dueDate == null) {
+  Widget _buildDueDateSection(Task displayTask) {
+    if (displayTask.dueDate == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -184,13 +206,13 @@ class TaskDetailScreen extends ConsumerWidget {
               Icon(Icons.calendar_today, color: Colors.blue),
               const SizedBox(width: AppSizes.spaceMedium),
               Text(
-                '${task.dueDate!.month}/${task.dueDate!.day}/${task.dueDate!.year}',
+                '${displayTask.dueDate!.month}/${displayTask.dueDate!.day}/${displayTask.dueDate!.year}',
                 style: const TextStyle(
                   fontSize: AppSizes.fontMedium,
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              if (_isDueSoon(task.dueDate!)) ...[
+              if (_isDueSoon(displayTask.dueDate!)) ...[
                 const SizedBox(width: AppSizes.spaceMedium),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -220,7 +242,7 @@ class TaskDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildDescriptionSection(Task task) {
+  Widget _buildDescriptionSection(Task displayTask) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -241,7 +263,7 @@ class TaskDetailScreen extends ConsumerWidget {
             color: Colors.grey.shade50,
           ),
           child: Text(
-            task.description!,
+            displayTask.description!,
             style: const TextStyle(fontSize: AppSizes.fontSmall, height: 1.5),
           ),
         ),
@@ -249,7 +271,7 @@ class TaskDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMetadataSection(Task task) {
+  Widget _buildMetadataSection(Task displayTask) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -261,14 +283,17 @@ class TaskDetailScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSizes.spaceMedium),
-        _buildMetadataRow('Created', _formatDateTime(task.createdAt)),
-        if (task.updatedAt != null) ...[
+        _buildMetadataRow('Created', _formatDateTime(displayTask.createdAt)),
+        if (displayTask.updatedAt != null) ...[
           const SizedBox(height: AppSizes.spaceMedium),
-          _buildMetadataRow('Updated', _formatDateTime(task.updatedAt!)),
+          _buildMetadataRow('Updated', _formatDateTime(displayTask.updatedAt!)),
         ],
-        if (task.completedAt != null) ...[
+        if (displayTask.completedAt != null) ...[
           const SizedBox(height: AppSizes.spaceMedium),
-          _buildMetadataRow('Completed', _formatDateTime(task.completedAt!)),
+          _buildMetadataRow(
+            'Completed',
+            _formatDateTime(displayTask.completedAt!),
+          ),
         ],
       ],
     );
@@ -296,17 +321,24 @@ class TaskDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildActionButtons(BuildContext context, WidgetRef ref, Task task) {
+  Widget _buildActionButtons(
+    BuildContext context,
+    WidgetRef ref,
+    Task displayTask,
+  ) {
     return Column(
       children: [
         // Mark as Completed Button
-        if (task.status != TaskStatus.completed)
+        if (displayTask.status != TaskStatus.completed)
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () {
                 final controller = ref.read(taskControllerProvider.notifier);
-                controller.updateTaskStatus(task.id, TaskStatus.completed);
+                controller.updateTaskStatus(
+                  displayTask.id,
+                  TaskStatus.completed,
+                );
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Task marked as completed'),
@@ -324,13 +356,13 @@ class TaskDetailScreen extends ConsumerWidget {
               ),
             ),
           ),
-        if (task.status == TaskStatus.completed)
+        if (displayTask.status == TaskStatus.completed)
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () {
                 final controller = ref.read(taskControllerProvider.notifier);
-                controller.updateTaskStatus(task.id, TaskStatus.pending);
+                controller.updateTaskStatus(displayTask.id, TaskStatus.pending);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Task marked as pending'),
@@ -353,7 +385,7 @@ class TaskDetailScreen extends ConsumerWidget {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
-            onPressed: () => context.push('/task/edit', extra: task),
+            onPressed: () => context.push('/task/edit', extra: displayTask),
             icon: const Icon(Icons.edit),
             label: const Text('Edit Task'),
             style: ElevatedButton.styleFrom(

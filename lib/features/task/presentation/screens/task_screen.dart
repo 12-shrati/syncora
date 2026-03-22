@@ -104,7 +104,11 @@ class DashboardScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/task/create'),
+        onPressed: () {
+          // Clear editing task provider before creating new task
+          ref.read(editingTaskProvider.notifier).state = null;
+          context.push('/task/create');
+        },
         tooltip: StringConstants.createNewTask,
         child: const Icon(Icons.add),
       ),
@@ -207,15 +211,19 @@ class DashboardScreen extends ConsumerWidget {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () {
-              ref.read(taskControllerProvider.notifier).deleteTask(taskId);
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(StringConstants.taskDeletedMessage),
-                  duration: Duration(seconds: 2),
-                ),
-              );
+            onPressed: () async {
+              await ref
+                  .read(taskControllerProvider.notifier)
+                  .deleteTask(taskId);
+              if (context.mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(StringConstants.taskDeletedMessage),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              }
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             child: const Text('Delete'),

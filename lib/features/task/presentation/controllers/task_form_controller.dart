@@ -4,17 +4,21 @@ import 'package:uuid/uuid.dart';
 import '../../domain/entities/task.dart';
 import '../../domain/usecases/task_usecases.dart';
 import '../states/task_form_state.dart';
+import '../controllers/task_controller.dart';
 
 class TaskFormController extends StateNotifier<TaskFormState> {
   final CreateTaskUseCase _createTaskUseCase;
   final UpdateTaskUseCase _updateTaskUseCase;
+  final TaskController? _taskController;
 
   TaskFormController({
     required CreateTaskUseCase createTaskUseCase,
     required UpdateTaskUseCase updateTaskUseCase,
+    TaskController? taskController,
     Task? editingTask,
   }) : _createTaskUseCase = createTaskUseCase,
        _updateTaskUseCase = updateTaskUseCase,
+       _taskController = taskController,
        super(
          TaskFormData(
            title: editingTask?.title ?? '',
@@ -50,15 +54,10 @@ class TaskFormController extends StateNotifier<TaskFormState> {
   }
 
   /// Save task (create or update)
-  Future<void> saveTask() async {
+  Future<bool> saveTask() async {
     final current = state as TaskFormData;
 
-    // Validate
-    if (!current.isValid) {
-      state = current.copyWith(error: 'Title must be at least 3 characters');
-      return;
-    }
-
+    // No client-side validation here - handled in UI with dialogs
     try {
       state = current.copyWith(isLoading: true, error: null);
 
@@ -72,29 +71,43 @@ class TaskFormController extends StateNotifier<TaskFormState> {
           updatedAt: DateTime.now(),
           syncStatus: SyncStatus.unsynced, // Mark for sync
         );
-        await _updateTaskUseCase(updatedTask);
+
+        if (_taskController != null) {
+          await _taskController.updateTask(updatedTask);
+        } else {
+          await _updateTaskUseCase(updatedTask);
+        }
       } else {
         // Create new task
-        final task = Task(
-          id: const Uuid().v4(),
-          title: current.title,
-          description: current.description,
-          priority: current.priority,
-          dueDate: current.dueDate,
-          status: TaskStatus.pending,
-          syncStatus: SyncStatus.unsynced,
-          createdAt: DateTime.now(),
-        );
-        await _createTaskUseCase(task);
+        if (_taskController != null) {
+          await _taskController.createTask(
+            current.title,
+            description: current.description,
+          );
+        } else {
+          final task = Task(
+            id: const Uuid().v4(),
+            title: current.title,
+            description: current.description,
+            priority: current.priority,
+            dueDate: current.dueDate,
+            status: TaskStatus.pending,
+            syncStatus: SyncStatus.unsynced,
+            createdAt: DateTime.now(),
+          );
+          await _createTaskUseCase(task);
+        }
       }
 
       // Success - clear form
       state = TaskFormData(editingTask: null, isLoading: false);
+      return true;
     } catch (e) {
       state = current.copyWith(
         error: 'Failed to save task: ${e.toString()}',
         isLoading: false,
       );
+      return false;
     }
   }
 

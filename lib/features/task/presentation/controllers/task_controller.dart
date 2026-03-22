@@ -90,6 +90,20 @@ class TaskController extends StateNotifier<TaskState> {
     }
   }
 
+  /// Update full task (title, description, priority, dueDate)
+  Future<void> updateTask(Task updatedTask) async {
+    try {
+      await _updateTaskUseCase(updatedTask);
+
+      // Notify sync queue
+      _onTaskModified?.call(updatedTask.id, SyncItemType.update);
+
+      await fetchTasks();
+    } catch (e) {
+      state = TaskError('Failed to update task: $e');
+    }
+  }
+
   /// Update task sync status
   Future<void> updateTaskSyncStatus(
     String taskId,

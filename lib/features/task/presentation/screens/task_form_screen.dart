@@ -34,6 +34,11 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
         _titleController.text = widget.editingTask!.title;
         _descriptionController.text = widget.editingTask!.description ?? '';
       });
+    } else {
+      // Clear editing task provider for create mode
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(editingTaskProvider.notifier).state = null;
+      });
     }
   }
 
@@ -98,12 +103,6 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
               _buildDueDatePicker(context, data, controller),
               const SizedBox(height: AppSizes.spaceXXLarge),
 
-              // Error Message
-              if (data.error != null) ...[
-                _buildErrorMessage(data.error!),
-                const SizedBox(height: AppSizes.spaceLarge),
-              ],
-
               // Save Button
               _buildSaveButton(data, controller),
             ],
@@ -133,9 +132,6 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
               borderRadius: BorderRadius.circular(AppSizes.borderRadiusMedium),
             ),
             prefixIcon: const Icon(Icons.task_alt),
-            errorText: data.title.isEmpty
-                ? StringConstants.titleRequired
-                : null,
           ),
           maxLines: 1,
         ),
@@ -279,47 +275,41 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     );
   }
 
-  Widget _buildErrorMessage(String error) {
-    return Container(
-      padding: const EdgeInsets.all(AppSizes.paddingMedium),
-      decoration: BoxDecoration(
-        color: Colors.red.shade100,
-        borderRadius: BorderRadius.circular(AppSizes.borderRadiusSmall),
-        border: Border.all(color: Colors.red),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.error_outline, color: Colors.red),
-          const SizedBox(width: AppSizes.spaceMedium),
-          Expanded(
-            child: Text(error, style: const TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSaveButton(TaskFormData data, TaskFormController controller) {
+    final isEnabled =
+        !data.isLoading &&
+        data.isValid &&
+        (data.editingTask == null || data.hasChanges);
+
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: data.isLoading
+        onPressed: !isEnabled
             ? null
             : () async {
-                await controller.saveTask();
+                // Additional validation for edge cases
+                if (data.title.isEmpty) {
+                  _showValidationDialog('Please enter a task title');
+                  return;
+                }
+                if (data.title.length < 3) {
+                  _showValidationDialog('Title must be at least 3 characters');
+                  return;
+                }
 
-                // Navigate back if successful
-                if (mounted && data.error == null) {
+                final success = await controller.saveTask();
+
+                // Navigate back if successful (TaskController handles refresh)
+                if (success && mounted) {
+                  // Clear editing task provider
+                  ref.read(editingTaskProvider.notifier).state = null;
                   Navigator.of(context).pop();
-                  // Refresh task list (ignore the unused return value)
-                  // ignore: unused_result
-                  ref.refresh(taskInitializerProvider);
                 }
               },
         style: ElevatedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: AppSizes.paddingLarge),
-          backgroundColor: Colors.blue,
-          disabledBackgroundColor: Colors.grey,
+          backgroundColor: isEnabled ? Colors.blue : Colors.grey,
+          disabledBackgroundColor: Colors.grey.shade300,
         ),
         child: data.isLoading
             ? const SizedBox(
@@ -334,8 +324,8 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
                 data.editingTask != null
                     ? StringConstants.updateTask
                     : StringConstants.saveTask,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: isEnabled ? Colors.white : Colors.grey.shade600,
                   fontSize: AppSizes.fontMedium,
                   fontWeight: FontWeight.bold,
                 ),
@@ -397,5 +387,23 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       case TaskPriority.high:
         return const Icon(Icons.arrow_upward, color: Colors.red);
     }
+  }
+
+  void _showValidationDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Validation Error'),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

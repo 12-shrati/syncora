@@ -34,6 +34,16 @@ class TaskFormData extends TaskFormState {
   /// Check if form is valid
   bool get isValid => title.isNotEmpty && title.length >= 3;
 
+  /// Check if form data has changed from original task (for edit mode)
+  bool get hasChanges {
+    if (editingTask == null) return true; // Always allow create mode
+
+    return title != editingTask!.title ||
+        description != editingTask!.description ||
+        priority != editingTask!.priority ||
+        dueDate != editingTask!.dueDate;
+  }
+
   /// Copy with modifications
   TaskFormData copyWith({
     String? title,

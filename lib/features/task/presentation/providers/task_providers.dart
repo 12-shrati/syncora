@@ -65,9 +65,11 @@ final editingTaskProvider = StateProvider<Task?>((ref) => null);
 final taskFormControllerProvider =
     StateNotifierProvider<TaskFormController, TaskFormState>((ref) {
       final editingTask = ref.watch(editingTaskProvider);
+      final taskController = ref.watch(taskControllerProvider.notifier);
       return TaskFormController(
         createTaskUseCase: ref.watch(createTaskUseCaseProvider),
         updateTaskUseCase: ref.watch(updateTaskUseCaseProvider),
+        taskController: taskController,
         editingTask: editingTask,
       );
     });
